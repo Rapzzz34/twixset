@@ -10,7 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AdminCodes() {
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -22,9 +22,10 @@ export default function AdminCodes() {
   const deleteCode = useDeleteAccessCode();
 
   useEffect(() => {
+    if (authLoading) return;
     if (user && user.role !== "admin") setLocation("/");
     if (user === null) setLocation("/login");
-  }, [user]);
+  }, [user, authLoading]);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: getListAccessCodesQueryKey() });
 

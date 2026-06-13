@@ -27,7 +27,7 @@ function emptyAd(): Omit<Ad, "id"> {
 }
 
 export default function AdminAds() {
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [ads, setAds] = useState<Ad[]>([]);
@@ -37,9 +37,10 @@ export default function AdminAds() {
   const [form, setForm] = useState(emptyAd());
 
   useEffect(() => {
+    if (authLoading) return;
     if (user && user.role !== "admin") setLocation("/");
     if (user === null) setLocation("/admin/login");
-  }, [user]);
+  }, [user, authLoading]);
 
   const token = () => localStorage.getItem("twixtor_token");
 

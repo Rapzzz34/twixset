@@ -19,7 +19,7 @@ interface Actor { id: number; name: string; photoUrl?: string | null }
 interface Drama { id: number; name: string; category: string; posterUrl?: string | null; genre?: string | null; description?: string | null; videoCount?: number }
 
 export default function AdminDramas() {
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -38,9 +38,10 @@ export default function AdminDramas() {
   const deleteDrama = useDeleteDrama();
 
   useEffect(() => {
+    if (authLoading) return;
     if (user && user.role !== "admin") setLocation("/");
     if (user === null) setLocation("/login");
-  }, [user]);
+  }, [user, authLoading]);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: getListDramasQueryKey() });
 

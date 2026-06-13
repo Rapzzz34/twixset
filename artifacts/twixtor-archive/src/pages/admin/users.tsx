@@ -7,15 +7,16 @@ import { ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function AdminUsers() {
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const [, setLocation] = useLocation();
   const [page, setPage] = useState(1);
   const { data } = useListUsers({ page, limit: 20 }, { query: { queryKey: getListUsersQueryKey({ page, limit: 20 }) } });
 
   useEffect(() => {
+    if (authLoading) return;
     if (user && user.role !== "admin") setLocation("/");
     if (user === null) setLocation("/login");
-  }, [user]);
+  }, [user, authLoading]);
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-24 md:pb-0">

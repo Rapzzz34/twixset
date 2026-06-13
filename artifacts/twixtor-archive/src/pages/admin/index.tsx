@@ -6,14 +6,15 @@ import { useEffect } from "react";
 import { Users, Film, Star, Download, Play, Shield, Megaphone, Settings2, Key } from "lucide-react";
 
 export default function AdminDashboard() {
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const [, setLocation] = useLocation();
   const { data: stats, isLoading } = useGetAdminStats({ query: { queryKey: getGetAdminStatsQueryKey(), enabled: user?.role === "admin" } });
 
   useEffect(() => {
+    if (authLoading) return;
     if (user && user.role !== "admin") setLocation("/");
     if (user === null) setLocation("/admin/login");
-  }, [user]);
+  }, [user, authLoading]);
 
   const statCards = [
     { label: "Total Users", value: stats?.totalUsers, icon: Users },

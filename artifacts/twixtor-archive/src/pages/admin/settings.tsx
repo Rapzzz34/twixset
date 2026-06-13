@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Settings2, Music, Save, ToggleLeft, ToggleRight } from "lucide-react";
 
 export default function AdminSettings() {
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [bgmUrl, setBgmUrl] = useState("");
@@ -17,9 +17,10 @@ export default function AdminSettings() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    if (authLoading) return;
     if (user && user.role !== "admin") setLocation("/");
     if (user === null) setLocation("/admin/login");
-  }, [user]);
+  }, [user, authLoading]);
 
   const token = () => localStorage.getItem("twixtor_token");
 
@@ -140,7 +141,7 @@ export default function AdminSettings() {
               </div>
             </div>
 
-            <Button onClick={handleSave} disabled={saving} className="w-full bg-white hover:bg-white/90 text-black font-semibold h-11">
+            <Button type="button" onClick={handleSave} disabled={saving} className="w-full bg-white hover:bg-white/90 text-black font-semibold h-11">
               <Save className="h-4 w-4 mr-2" />
               {saving ? "Menyimpan..." : "Simpan Pengaturan"}
             </Button>

@@ -17,7 +17,7 @@ type ActorForm = { name: string; photoUrl: string; type: ActorType; bio: string 
 const emptyForm: ActorForm = { name: "", photoUrl: "", type: "drama", bio: "" };
 
 export default function AdminActors() {
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -33,9 +33,10 @@ export default function AdminActors() {
   const deleteActor = useDeleteActor();
 
   useEffect(() => {
+    if (authLoading) return;
     if (user && user.role !== "admin") setLocation("/");
     if (user === null) setLocation("/login");
-  }, [user]);
+  }, [user, authLoading]);
 
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: getListActorsQueryKey() });

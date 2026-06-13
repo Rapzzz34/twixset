@@ -2,6 +2,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Navbar } from "@/components/layout/Navbar";
 import { Link, useLocation } from "wouter";
 import ProfileCard from "@/components/ProfileCard";
+import FallingText from "@/components/FallingText";
 
 const TEAM_PROFILES = [
   {
@@ -128,7 +129,22 @@ export default function Profile() {
           <h2 className="text-lg font-bold text-white/80 tracking-widest uppercase text-center mb-2">
             Tim
           </h2>
-          <p className="text-center text-white/30 text-sm mb-10">Para pengelola Twixtor Archive</p>
+
+          {/* FallingText intro */}
+          <div style={{ height: "120px" }} className="mb-8">
+            <FallingText
+              text="Para pengelola Twixtor Archive — drama clips slow motion edits curated with love"
+              highlightWords={["Twixtor", "Archive", "drama", "clips", "love"]}
+              highlightClass="highlighted"
+              trigger="scroll"
+              backgroundColor="transparent"
+              wireframes={false}
+              gravity={0.6}
+              fontSize="0.9rem"
+              mouseConstraintStiffness={0.9}
+            />
+          </div>
+
           <div className="flex flex-wrap justify-center gap-8">
             {TEAM_PROFILES.map((profile) => (
               <ProfileCard

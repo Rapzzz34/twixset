@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { useEffect, useState } from "react";
+import { BgmPlayer } from "@/components/BgmPlayer";
 
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
@@ -38,6 +40,35 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+function BgmManager() {
+  const [bgmUrl, setBgmUrl] = useState("");
+  const [bgmEnabled, setBgmEnabled] = useState(false);
+
+  const fetchSettings = async () => {
+    try {
+      const [urlRes, enabledRes] = await Promise.all([
+        fetch("/api/settings/bgm_url"),
+        fetch("/api/settings/bgm_enabled"),
+      ]);
+      const urlData = await urlRes.json();
+      const enabledData = await enabledRes.json();
+      setBgmUrl(urlData?.value ?? "");
+      setBgmEnabled(enabledData?.value === "true");
+    } catch {
+    }
+  };
+
+  useEffect(() => {
+    fetchSettings();
+    const handler = () => fetchSettings();
+    window.addEventListener("settings-updated", handler);
+    return () => window.removeEventListener("settings-updated", handler);
+  }, []);
+
+  if (!bgmEnabled || !bgmUrl) return null;
+  return <BgmPlayer src={bgmUrl} />;
+}
 
 function Router() {
   return (
@@ -79,6 +110,7 @@ function App() {
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
             <Router />
           </WouterRouter>
+          <BgmManager />
           <Toaster />
         </AuthProvider>
       </TooltipProvider>

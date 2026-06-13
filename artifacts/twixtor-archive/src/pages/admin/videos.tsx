@@ -43,7 +43,7 @@ type VideoForm = {
 const emptyForm: VideoForm = { title: "", type: "slomo", status: "draft", tags: "" };
 
 export default function AdminVideos() {
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -78,9 +78,10 @@ export default function AdminVideos() {
   const bulkUpdate = useBulkUpdateVideos();
 
   useEffect(() => {
+    if (authLoading) return;
     if (user && user.role !== "admin") setLocation("/");
     if (user === null) setLocation("/login");
-  }, [user]);
+  }, [user, authLoading]);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: getListVideosQueryKey() });
 
