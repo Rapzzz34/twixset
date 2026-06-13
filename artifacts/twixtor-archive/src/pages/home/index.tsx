@@ -1,0 +1,124 @@
+import { useGetHome } from "@workspace/api-client-react";
+import { Navbar } from "@/components/layout/Navbar";
+import { VideoCard } from "@/components/video/VideoCard";
+import { Link } from "wouter";
+import { Film, Users, Play } from "lucide-react";
+
+export default function Home() {
+  const { data, isLoading } = useGetHome();
+
+  return (
+    <div className="min-h-screen bg-background text-foreground pb-24 md:pb-0">
+      <Navbar />
+      <main className="container mx-auto px-4 md:px-6 py-8">
+        {/* Hero */}
+        <div className="text-center mb-12">
+          <h1 className="text-4xl md:text-6xl font-bold text-white tracking-tight mb-4">
+            Twixtor <span className="text-primary neon-glow-purple">Archive</span>
+          </h1>
+          <p className="text-white/50 text-lg max-w-xl mx-auto">
+            KDrama twixtor clips, slow motion edits, and solo artist videos — all in one place
+          </p>
+
+          {/* Stats */}
+          {data?.stats && (
+            <div className="flex justify-center gap-8 mt-8">
+              <div className="text-center">
+                <div className="flex items-center gap-2 justify-center text-primary">
+                  <Film className="h-4 w-4" />
+                  <span className="text-2xl font-bold">{data.stats.totalDramas}</span>
+                </div>
+                <p className="text-white/30 text-xs mt-1">Dramas</p>
+              </div>
+              <div className="text-center">
+                <div className="flex items-center gap-2 justify-center text-primary">
+                  <Users className="h-4 w-4" />
+                  <span className="text-2xl font-bold">{data.stats.totalActors}</span>
+                </div>
+                <p className="text-white/30 text-xs mt-1">Actors</p>
+              </div>
+              <div className="text-center">
+                <div className="flex items-center gap-2 justify-center text-primary">
+                  <Play className="h-4 w-4" />
+                  <span className="text-2xl font-bold">{data.stats.totalVideos}</span>
+                </div>
+                <p className="text-white/30 text-xs mt-1">Clips</p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Featured Dramas */}
+        {(data?.featuredDramas?.length ?? 0) > 0 && (
+          <section className="mb-12">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold text-white">Featured Dramas</h2>
+              <Link href="/dramas" className="text-sm text-primary hover:text-primary/80 transition-colors">See all →</Link>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+              {data!.featuredDramas!.map((drama) => (
+                <Link
+                  key={drama.id}
+                  href={`/dramas/${drama.id}`}
+                  className="group aspect-[2/3] relative rounded-xl overflow-hidden glass-panel border-white/5 hover:border-primary/50 transition-all"
+                >
+                  {drama.posterUrl ? (
+                    <img
+                      src={drama.posterUrl}
+                      alt={drama.name}
+                      className="absolute inset-0 w-full h-full object-cover opacity-70 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 bg-white/5 flex items-center justify-center">
+                      <Film className="h-8 w-8 text-white/10" />
+                    </div>
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent flex items-end p-3">
+                    <span className="text-sm font-semibold text-white line-clamp-2">{drama.name}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Recent Clips */}
+        {(data?.recentVideos?.length ?? 0) > 0 && (
+          <section className="mb-12">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold text-white">Recent Clips</h2>
+              <Link href="/videos" className="text-sm text-primary hover:text-primary/80 transition-colors">See all →</Link>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+              {data!.recentVideos!.map((video) => (
+                <VideoCard key={video.id} video={video as any} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Popular Clips */}
+        {(data?.popularVideos?.length ?? 0) > 0 && (
+          <section className="mb-12">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold text-white">Popular Clips</h2>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+              {data!.popularVideos!.map((video) => (
+                <VideoCard key={video.id} video={video as any} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {isLoading && (
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            {[...Array(12)].map((_, i) => (
+              <div key={i} className="aspect-[9/16] rounded-xl bg-white/5 animate-pulse" />
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

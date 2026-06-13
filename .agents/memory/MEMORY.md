@@ -1,0 +1,6 @@
+- [bcryptjs vs bcrypt](bcryptjs-vs-bcrypt.md) — always use bcryptjs (pure JS) in this Replit env; native bcrypt fails at runtime with missing .node binaries.
+- [api-zod generated exports](api-zod-exports.md) — Orval codegen names don't always match hand-written route imports; always grep generated file before importing a schema.
+- [zod as direct dep](zod-direct-dep.md) — zod must be a direct dependency of api-server (not just transitive via api-zod) when route files import it inline.
+- [GCS storage excluded](gcs-storage-excluded.md) — @google-cloud/storage is externalized in esbuild but not installed; storage.ts route is excluded from the router.
+- [Admin seed on startup](admin-seed.md) — index.ts seeds an admin user (username: owner, pw: twixtor2024) on first boot if none exists; DB tables must exist first (run db push).
+- [DB push before first boot](db-push-required.md) — must run pnpm --filter @workspace/db run push before first API start; tables don't auto-create.
