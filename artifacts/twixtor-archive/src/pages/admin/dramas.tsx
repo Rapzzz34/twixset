@@ -55,11 +55,13 @@ export default function AdminDramas() {
       if (editId) {
         await updateDrama.mutateAsync({ id: editId, data: payload });
         toast({ title: "Drama updated" });
+        setShowForm(false); setForm(emptyForm); setEditId(null); invalidate();
       } else {
-        await createDrama.mutateAsync({ data: payload });
-        toast({ title: "Drama created" });
+        const newDrama = await createDrama.mutateAsync({ data: payload }) as any;
+        toast({ title: "Drama dibuat — tambahkan aktor sekarang!" });
+        setShowForm(false); setForm(emptyForm); setEditId(null); invalidate();
+        openActorDialog({ id: newDrama.id, name: newDrama.name, category: newDrama.category, posterUrl: newDrama.posterUrl ?? null });
       }
-      setShowForm(false); setForm(emptyForm); setEditId(null); invalidate();
     } catch { toast({ title: "Save failed", variant: "destructive" }); }
   }
 

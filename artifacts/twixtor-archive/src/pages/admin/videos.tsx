@@ -340,19 +340,24 @@ export default function AdminVideos() {
                 </div>
                 <div>
                   <label className="text-xs text-white/50 mb-1 block">
-                    Actor {form.dramaId ? "(from this drama's cast)" : "(select drama first)"}
+                    Aktor {form.dramaId ? "(dari cast drama ini)" : "(pilih drama dulu)"}
                   </label>
                   <Select
                     value={form.actorId?.toString() ?? "none"}
                     onValueChange={(v) => setForm({ ...form, actorId: v !== "none" ? Number(v) : undefined })}
                     disabled={!form.dramaId}
                   >
-                    <SelectTrigger className="bg-black/40 border-white/10 text-white"><SelectValue placeholder="Select actor" /></SelectTrigger>
+                    <SelectTrigger className="bg-black/40 border-white/10 text-white"><SelectValue placeholder="Pilih aktor" /></SelectTrigger>
                     <SelectContent className="bg-black/90 border-white/10 text-white">
                       <SelectItem value="none">— None —</SelectItem>
                       {actorOptions?.map((a) => <SelectItem key={a.id} value={a.id.toString()}>{a.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
+                  {form.dramaId && dramaActors && actorOptions?.length === 0 && (
+                    <p className="text-[11px] text-yellow-400/80 mt-1.5 bg-yellow-500/10 border border-yellow-500/20 rounded-lg px-2.5 py-1.5">
+                      Drama ini belum punya aktor. Tambahkan dulu di <strong>Drama Management</strong> (ikon 👥 di kartu drama).
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="text-xs text-white/50 mb-1 block">Episode</label>
