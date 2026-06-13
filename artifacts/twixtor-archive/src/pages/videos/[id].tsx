@@ -28,7 +28,7 @@ export default function VideoDetail() {
   const [commentText, setCommentText] = useState("");
 
   const { data: video, isLoading } = useGetVideo(id, { query: { enabled: !!id, queryKey: getGetVideoQueryKey(id) } });
-  const { data: comments } = useListComments(id, { query: { enabled: !!id, queryKey: getListCommentsQueryKey(id) } });
+  const { data: comments } = useListComments({ videoId: id }, { query: { enabled: !!id, queryKey: getListCommentsQueryKey({ videoId: id }) } });
 
   const recordView = useRecordView();
   const addFavorite = useAddFavorite();
@@ -44,7 +44,7 @@ export default function VideoDetail() {
   }, [id]);
 
   const invalidateVideo = () => qc.invalidateQueries({ queryKey: getGetVideoQueryKey(id) });
-  const invalidateComments = () => qc.invalidateQueries({ queryKey: getListCommentsQueryKey(id) });
+  const invalidateComments = () => qc.invalidateQueries({ queryKey: getListCommentsQueryKey({ videoId: id }) });
 
   async function handleDownloadClick() {
     if (!user) { setLocation("/login"); return; }
@@ -102,9 +102,13 @@ export default function VideoDetail() {
   async function handleComment() {
     if (!user) { setLocation("/login"); return; }
     if (!commentText.trim()) return;
-    await createComment.mutateAsync({ id, data: { text: commentText } });
-    setCommentText("");
-    invalidateComments();
+    try {
+      await createComment.mutateAsync({ data: { videoId: id, text: commentText } });
+      setCommentText("");
+      invalidateComments();
+    } catch {
+      toast({ title: "Gagal mengirim komentar", variant: "destructive" });
+    }
   }
 
   if (isLoading) {
@@ -191,21 +195,11 @@ export default function VideoDetail() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs text-white/50">Kode download tersedia di TikTok</p>
-                  <a
-                    href={TIKTOK_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm font-semibold text-white hover:text-white/80 transition-colors"
-                  >
+                  <a href={TIKTOK_URL} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-white hover:text-white/80 transition-colors">
                     {TIKTOK_USERNAME}
                   </a>
                 </div>
-                <a
-                  href={TIKTOK_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-shrink-0 text-white/30 hover:text-white transition-colors"
-                >
+                <a href={TIKTOK_URL} target="_blank" rel="noopener noreferrer" className="flex-shrink-0 text-white/30 hover:text-white transition-colors">
                   <ExternalLink className="h-4 w-4" />
                 </a>
               </div>
@@ -219,8 +213,11 @@ export default function VideoDetail() {
               </h3>
               {user && (
                 <div className="flex gap-3 mb-5">
-                  <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-xs text-white font-bold flex-shrink-0">
-                    {user.username.charAt(0).toUpperCase()}
+                  <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-xs text-white font-bold flex-shrink-0 overflow-hidden">
+                    {(user as any).photoUrl
+                      ? <img src={(user as any).photoUrl} alt={user.username} className="w-full h-full object-cover" />
+                      : user.username.charAt(0).toUpperCase()
+                    }
                   </div>
                   <div className="flex-1 space-y-2">
                     <Textarea
@@ -229,9 +226,10 @@ export default function VideoDetail() {
                       placeholder="Tulis komentar..."
                       className="bg-white/5 border-white/10 text-white placeholder:text-white/25 resize-none text-sm"
                       rows={2}
+                      onKeyDown={(e) => { if (e.key === "Enter" && e.ctrlKey) handleComment(); }}
                     />
-                    <Button onClick={handleComment} size="sm" className="bg-white hover:bg-white/90 text-black font-medium" disabled={!commentText.trim()}>
-                      Kirim
+                    <Button onClick={handleComment} size="sm" className="bg-white hover:bg-white/90 text-black font-medium" disabled={!commentText.trim() || createComment.isPending}>
+                      {createComment.isPending ? "Mengirim..." : "Kirim"}
                     </Button>
                   </div>
                 </div>
@@ -251,7 +249,9 @@ export default function VideoDetail() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-white/80">{comment.username}</span>
+                        <Link href={`/users/${comment.userId}`} className="text-sm font-medium text-white/80 hover:text-white transition-colors">
+                          {comment.username}
+                        </Link>
                         <span className="text-xs text-white/25">{new Date(comment.createdAt).toLocaleDateString("id-ID")}</span>
                         {user && (user.id === comment.userId || user.role === "admin") && (
                           <button
@@ -332,7 +332,7 @@ export default function VideoDetail() {
         </div>
       </main>
 
-      {/* Download Modal — TikTok gate + code entry */}
+      {/* Download Modal */}
       <Dialog open={showDownloadModal} onOpenChange={setShowDownloadModal}>
         <DialogContent className="glass-panel-strong border border-white/10 text-white max-w-sm">
           {downloadStep === "tiktok" ? (
@@ -344,14 +344,8 @@ export default function VideoDetail() {
                 <p className="text-white/60 text-sm leading-relaxed">
                   Untuk download, kamu perlu kode akses. Kode tersedia di TikTok kami!
                 </p>
-
-                {/* TikTok CTA card */}
-                <a
-                  href={TIKTOK_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block glass-panel rounded-xl p-4 border border-white/12 hover:border-white/25 transition-all group"
-                >
+                <a href={TIKTOK_URL} target="_blank" rel="noopener noreferrer"
+                  className="block glass-panel rounded-xl p-4 border border-white/12 hover:border-white/25 transition-all group">
                   <div className="flex items-center gap-3">
                     <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center flex-shrink-0">
                       <svg viewBox="0 0 24 24" className="h-6 w-6 fill-white" xmlns="http://www.w3.org/2000/svg">
@@ -365,11 +359,7 @@ export default function VideoDetail() {
                     <ExternalLink className="h-4 w-4 text-white/30 ml-auto" />
                   </div>
                 </a>
-
-                <Button
-                  onClick={() => setDownloadStep("code")}
-                  className="w-full bg-white hover:bg-white/90 text-black font-semibold"
-                >
+                <Button onClick={() => setDownloadStep("code")} className="w-full bg-white hover:bg-white/90 text-black font-semibold">
                   Sudah Follow? Masukkan Kode →
                 </Button>
               </div>

@@ -16,6 +16,7 @@ import Videos from "@/pages/videos/index";
 import VideoDetail from "@/pages/videos/[id]";
 import Search from "@/pages/search/index";
 import Profile from "@/pages/profile/index";
+import UserProfile from "@/pages/users/[id]";
 import Favorites from "@/pages/favorites/index";
 import Bookmarks from "@/pages/bookmarks/index";
 import History from "@/pages/history/index";
@@ -82,6 +83,7 @@ function Router() {
       <Route path="/videos/:id" component={VideoDetail} />
       <Route path="/search" component={Search} />
       <Route path="/profile" component={Profile} />
+      <Route path="/users/:id" component={UserProfile} />
       <Route path="/favorites" component={Favorites} />
       <Route path="/bookmarks" component={Bookmarks} />
       <Route path="/history" component={History} />

@@ -13,3 +13,4 @@ export * from "./ratings";
 export * from "./ads";
 export * from "./site_settings";
 export * from "./follows";
+export * from "./user_follows";

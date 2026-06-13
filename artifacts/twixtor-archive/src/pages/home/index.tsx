@@ -4,6 +4,7 @@ import { VideoCard } from "@/components/video/VideoCard";
 import { Link, useLocation } from "wouter";
 import { Film, Users, Play } from "lucide-react";
 import Folder from "@/components/Folder";
+import FlyingPosters from "@/components/FlyingPosters";
 
 const CATEGORIES = [
   { key: "kdrama", label: "K-Drama", color: "#a855f7" },
@@ -17,6 +18,10 @@ const CATEGORIES = [
 export default function Home() {
   const { data, isLoading } = useGetHome();
   const [, setLocation] = useLocation();
+
+  const posterUrls = (data?.featuredDramas ?? [])
+    .map((d: any) => d.posterUrl)
+    .filter(Boolean) as string[];
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-24 md:pb-0">
@@ -59,6 +64,31 @@ export default function Home() {
           )}
         </div>
 
+        {/* Flying Drama Posters — shown when ≥3 poster images are available */}
+        {posterUrls.length >= 3 && (
+          <section className="mb-14">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-xl font-semibold text-white">Drama Collection</h2>
+              <Link href="/dramas" className="text-sm text-primary hover:text-primary/80 transition-colors">Lihat semua →</Link>
+            </div>
+            <div
+              className="glass-panel border border-white/10 rounded-2xl overflow-hidden"
+              style={{ height: "460px" }}
+            >
+              <FlyingPosters
+                items={posterUrls}
+                planeWidth={200}
+                planeHeight={280}
+                distortion={3}
+                scrollEase={0.025}
+                cameraFov={45}
+                cameraZ={20}
+              />
+            </div>
+            <p className="text-center text-xs text-white/20 mt-2">Scroll / drag untuk menjelajahi poster</p>
+          </section>
+        )}
+
         {/* Browse by Category - Folder section */}
         <section className="mb-14">
           <h2 className="text-xl font-semibold text-white mb-8">Browse by Category</h2>
@@ -80,8 +110,8 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Featured Dramas */}
-        {(data?.featuredDramas?.length ?? 0) > 0 && (
+        {/* Featured Dramas — only when no FlyingPosters (not enough posters) */}
+        {posterUrls.length < 3 && (data?.featuredDramas?.length ?? 0) > 0 && (
           <section className="mb-12">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-semibold text-white">Featured Dramas</h2>
