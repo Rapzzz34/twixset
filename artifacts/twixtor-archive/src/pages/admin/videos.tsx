@@ -91,8 +91,8 @@ export default function AdminVideos() {
     setShowForm(true);
   }
 
-  async function handleSave() {
-    const payload = {
+  function buildPayload() {
+    return {
       title: form.title,
       type: form.type as any,
       status: form.status as any,
@@ -106,18 +106,40 @@ export default function AdminVideos() {
       fps: form.fps || undefined,
       tags: form.tags ? form.tags.split(",").map((t) => t.trim()) : [],
     };
+  }
+
+  async function handleSave() {
     try {
       if (editId) {
-        await updateVideo.mutateAsync({ id: editId, data: payload });
+        await updateVideo.mutateAsync({ id: editId, data: buildPayload() });
         toast({ title: "Video updated" });
       } else {
-        await createVideo.mutateAsync({ data: payload });
+        await createVideo.mutateAsync({ data: buildPayload() });
         toast({ title: "Video created" });
       }
       setShowForm(false);
       setForm(emptyForm);
       setEditId(null);
       invalidate();
+    } catch {
+      toast({ title: "Save failed", variant: "destructive" });
+    }
+  }
+
+  async function handleSaveAndAddAnother() {
+    try {
+      await createVideo.mutateAsync({ data: buildPayload() });
+      toast({ title: "Tersimpan! Tambah video lagi." });
+      invalidate();
+      // Keep drama/actor selection, clear video-specific fields
+      setForm((prev) => ({
+        ...emptyForm,
+        dramaId: prev.dramaId,
+        actorId: prev.actorId,
+        type: prev.type,
+        status: prev.status,
+        episode: prev.episode,
+      }));
     } catch {
       toast({ title: "Save failed", variant: "destructive" });
     }
@@ -427,11 +449,23 @@ export default function AdminVideos() {
               <Input value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} className="bg-black/40 border-white/10 text-white" placeholder="twixtor, slowmo, kiss" />
             </div>
           </div>
-          <div className="flex gap-2 mt-4">
-            <Button onClick={handleSave} className="flex-1 bg-primary hover:bg-primary/90" disabled={createVideo.isPending || updateVideo.isPending}>
-              <Check className="h-4 w-4 mr-2" />Save
-            </Button>
-            <Button variant="outline" onClick={() => { setShowForm(false); setForm(emptyForm); setEditId(null); }} className="border-white/20 text-white hover:bg-white/10">Cancel</Button>
+          <div className="flex flex-col gap-2 mt-4">
+            <div className="flex gap-2">
+              <Button onClick={handleSave} className="flex-1 bg-primary hover:bg-primary/90" disabled={createVideo.isPending || updateVideo.isPending}>
+                <Check className="h-4 w-4 mr-2" />{editId ? "Update" : "Simpan"}
+              </Button>
+              <Button variant="outline" onClick={() => { setShowForm(false); setForm(emptyForm); setEditId(null); }} className="border-white/20 text-white hover:bg-white/10">Batal</Button>
+            </div>
+            {!editId && (
+              <Button
+                variant="outline"
+                onClick={handleSaveAndAddAnother}
+                disabled={createVideo.isPending}
+                className="w-full border-primary/30 text-primary hover:bg-primary/10 text-sm"
+              >
+                <Plus className="h-4 w-4 mr-2" />Simpan & Tambah Video Lagi
+              </Button>
+            )}
           </div>
         </DialogContent>
       </Dialog>

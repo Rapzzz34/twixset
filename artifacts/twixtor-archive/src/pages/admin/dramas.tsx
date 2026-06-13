@@ -1,10 +1,10 @@
-import { useListDramas, getListDramasQueryKey, useCreateDrama, useUpdateDrama, useDeleteDrama, useListActors } from "@workspace/api-client-react";
+import { useListDramas, getListDramasQueryKey, useCreateDrama, useUpdateDrama, useDeleteDrama, useListActors, getListActorsQueryKey } from "@workspace/api-client-react";
 import { Navbar } from "@/components/layout/Navbar";
 import { useAuth } from "@/contexts/AuthContext";
 import { FileUploader } from "@/components/FileUploader";
 import { Link, useLocation } from "wouter";
 import { useEffect, useState } from "react";
-import { Plus, Pencil, Trash2, Check, ChevronLeft, Users, X } from "lucide-react";
+import { Plus, Pencil, Trash2, Check, ChevronLeft, Users, X, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,7 +16,7 @@ type DramaForm = { name: string; category: string; genre: string; description: s
 const emptyForm: DramaForm = { name: "", category: "kdrama", genre: "", description: "", posterUrl: "" };
 
 interface Actor { id: number; name: string; photoUrl?: string | null }
-interface Drama { id: number; name: string; category: string; posterUrl?: string | null; genre?: string | null; description?: string | null; videoCount?: number }
+interface Drama { id: number; name: string; category: string; posterUrl?: string | null }
 
 export default function AdminDramas() {
   const { user, isLoading: authLoading } = useAuth();
@@ -31,6 +31,12 @@ export default function AdminDramas() {
   const [actorLoading, setActorLoading] = useState(false);
   const [selectedNewActor, setSelectedNewActor] = useState<string>("none");
 
+  // Inline quick-create actor state
+  const [showQuickCreate, setShowQuickCreate] = useState(false);
+  const [quickName, setQuickName] = useState("");
+  const [quickType, setQuickType] = useState<"drama" | "solo">("drama");
+  const [quickLoading, setQuickLoading] = useState(false);
+
   const { data } = useListDramas({ limit: 100 });
   const { data: allActors } = useListActors({ limit: 200 });
   const createDrama = useCreateDrama();
@@ -44,6 +50,10 @@ export default function AdminDramas() {
   }, [user, authLoading]);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: getListDramasQueryKey() });
+  const invalidateActors = () => {
+    qc.invalidateQueries({ queryKey: getListActorsQueryKey() });
+    qc.invalidateQueries({ queryKey: getListActorsQueryKey({ limit: 200 }) });
+  };
 
   async function handleSave() {
     const payload = {
@@ -77,6 +87,8 @@ export default function AdminDramas() {
     setActorDialog(drama);
     setActorLoading(true);
     setSelectedNewActor("none");
+    setShowQuickCreate(false);
+    setQuickName("");
     try {
       const res = await fetch(`/api/dramas/${drama.id}/actors`, { headers: { Authorization: `Bearer ${token()}` } });
       setDramaActors(await res.json());
@@ -106,8 +118,37 @@ export default function AdminDramas() {
     toast({ title: "Aktor dihapus dari drama" });
   }
 
+  async function createAndAddActor() {
+    if (!quickName.trim() || !actorDialog) return;
+    setQuickLoading(true);
+    try {
+      const res = await fetch("/api/actors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}` },
+        body: JSON.stringify({ name: quickName.trim(), type: quickType }),
+      });
+      if (!res.ok) throw new Error("Create failed");
+      const newActor = await res.json();
+
+      await fetch(`/api/dramas/${actorDialog.id}/actors`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token()}` },
+        body: JSON.stringify({ actorId: newActor.id }),
+      });
+
+      const updated = await fetch(`/api/dramas/${actorDialog.id}/actors`, { headers: { Authorization: `Bearer ${token()}` } });
+      setDramaActors(await updated.json());
+      invalidateActors();
+      setQuickName(""); setShowQuickCreate(false);
+      toast({ title: `"${newActor.name}" berhasil dibuat & ditambahkan!` });
+    } catch {
+      toast({ title: "Gagal membuat aktor", variant: "destructive" });
+    } finally { setQuickLoading(false); }
+  }
+
   const assignedIds = new Set(dramaActors.map((a) => a.id));
   const availableActors = allActors?.actors.filter((a) => !assignedIds.has(a.id)) ?? [];
+  const noActorsAtAll = allActors !== undefined && allActors.actors.length === 0;
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-24 md:pb-0">
@@ -188,35 +229,91 @@ export default function AdminDramas() {
             </DialogTitle>
           </DialogHeader>
 
-          {/* Add actor */}
-          <div className="flex gap-2 mt-2">
-            <Select value={selectedNewActor} onValueChange={setSelectedNewActor}>
-              <SelectTrigger className="flex-1 bg-black/40 border-white/10 text-white text-sm">
-                <SelectValue placeholder="Pilih aktor..." />
-              </SelectTrigger>
-              <SelectContent className="bg-black/90 border-white/10 text-white">
-                <SelectItem value="none">— Pilih aktor —</SelectItem>
-                {availableActors.map((a) => (
-                  <SelectItem key={a.id} value={a.id.toString()}>{a.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button
-              size="sm"
-              disabled={selectedNewActor === "none"}
-              onClick={() => selectedNewActor !== "none" && addActorToDrama(Number(selectedNewActor))}
-              className="bg-primary hover:bg-primary/90"
-            >
-              <Plus className="h-4 w-4" />
-            </Button>
-          </div>
+          {/* Inline quick-create actor */}
+          {showQuickCreate ? (
+            <div className="mt-2 space-y-2 bg-white/5 rounded-xl p-3 border border-white/10">
+              <p className="text-xs text-white/60 font-medium">Buat Aktor Baru</p>
+              <Input
+                value={quickName}
+                onChange={(e) => setQuickName(e.target.value)}
+                placeholder="Nama aktor / artis *"
+                className="bg-black/40 border-white/10 text-white text-sm"
+                onKeyDown={(e) => e.key === "Enter" && createAndAddActor()}
+                autoFocus
+              />
+              <Select value={quickType} onValueChange={(v) => setQuickType(v as "drama" | "solo")}>
+                <SelectTrigger className="bg-black/40 border-white/10 text-white text-sm"><SelectValue /></SelectTrigger>
+                <SelectContent className="bg-black/90 border-white/10 text-white">
+                  <SelectItem value="drama">Drama Actor</SelectItem>
+                  <SelectItem value="solo">Solo Artist (KPop)</SelectItem>
+                </SelectContent>
+              </Select>
+              <div className="flex gap-2">
+                <Button size="sm" onClick={createAndAddActor} disabled={!quickName.trim() || quickLoading} className="flex-1 bg-primary hover:bg-primary/90 text-xs">
+                  <Check className="h-3 w-3 mr-1" />{quickLoading ? "Menyimpan..." : "Buat & Tambahkan"}
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => { setShowQuickCreate(false); setQuickName(""); }} className="border-white/20 text-white hover:bg-white/10 text-xs">
+                  Batal
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex gap-2 mt-2">
+              {noActorsAtAll ? (
+                <Button
+                  onClick={() => setShowQuickCreate(true)}
+                  className="flex-1 bg-primary/20 hover:bg-primary/30 border border-primary/40 text-primary text-sm"
+                  variant="outline"
+                >
+                  <UserPlus className="h-4 w-4 mr-2" />Buat aktor baru
+                </Button>
+              ) : (
+                <>
+                  <Select value={selectedNewActor} onValueChange={setSelectedNewActor}>
+                    <SelectTrigger className="flex-1 bg-black/40 border-white/10 text-white text-sm">
+                      <SelectValue placeholder="Pilih aktor..." />
+                    </SelectTrigger>
+                    <SelectContent className="bg-black/90 border-white/10 text-white">
+                      <SelectItem value="none">— Pilih aktor —</SelectItem>
+                      {availableActors.map((a) => (
+                        <SelectItem key={a.id} value={a.id.toString()}>{a.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    size="sm"
+                    disabled={selectedNewActor === "none"}
+                    onClick={() => selectedNewActor !== "none" && addActorToDrama(Number(selectedNewActor))}
+                    className="bg-primary hover:bg-primary/90"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowQuickCreate(true)}
+                    className="border-white/20 text-white/60 hover:text-white hover:bg-white/10"
+                    title="Buat aktor baru"
+                  >
+                    <UserPlus className="h-4 w-4" />
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
+
+          {noActorsAtAll && !showQuickCreate && (
+            <p className="text-xs text-white/30 text-center -mt-1">
+              Belum ada aktor di sistem. Klik tombol di atas untuk membuat aktor baru.
+            </p>
+          )}
 
           {/* Current actors */}
           <div className="mt-3 space-y-2 max-h-64 overflow-y-auto">
             {actorLoading ? (
               <div className="text-center py-4 text-white/40 text-sm">Loading...</div>
             ) : dramaActors.length === 0 ? (
-              <div className="text-center py-4 text-white/30 text-sm">Belum ada aktor</div>
+              <div className="text-center py-4 text-white/20 text-sm">Belum ada aktor di drama ini</div>
             ) : (
               dramaActors.map((actor) => (
                 <div key={actor.id} className="flex items-center gap-3 glass-panel rounded-lg px-3 py-2 border border-white/8">
