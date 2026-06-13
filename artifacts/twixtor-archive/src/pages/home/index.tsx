@@ -1,11 +1,22 @@
 import { useGetHome } from "@workspace/api-client-react";
 import { Navbar } from "@/components/layout/Navbar";
 import { VideoCard } from "@/components/video/VideoCard";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Film, Users, Play } from "lucide-react";
+import Folder from "@/components/Folder";
+
+const CATEGORIES = [
+  { key: "kdrama", label: "K-Drama", color: "#a855f7" },
+  { key: "cdrama", label: "C-Drama", color: "#ec4899" },
+  { key: "anime",  label: "Anime",   color: "#3b82f6" },
+  { key: "indo",   label: "Indo",    color: "#22c55e" },
+  { key: "series", label: "Series",  color: "#f59e0b" },
+  { key: "film_barat", label: "Film Barat", color: "#6366f1" },
+];
 
 export default function Home() {
   const { data, isLoading } = useGetHome();
+  const [, setLocation] = useLocation();
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-24 md:pb-0">
@@ -47,6 +58,27 @@ export default function Home() {
             </div>
           )}
         </div>
+
+        {/* Browse by Category - Folder section */}
+        <section className="mb-14">
+          <h2 className="text-xl font-semibold text-white mb-8">Browse by Category</h2>
+          <div className="grid grid-cols-3 md:grid-cols-6 gap-6">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat.key}
+                onClick={() => setLocation(`/dramas?category=${cat.key}`)}
+                className="flex flex-col items-center gap-3 group"
+              >
+                <div className="flex items-center justify-center" style={{ height: 110 }}>
+                  <Folder color={cat.color} size={1.1} />
+                </div>
+                <span className="text-xs font-semibold text-white/70 group-hover:text-white transition-colors">
+                  {cat.label}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
 
         {/* Featured Dramas */}
         {(data?.featuredDramas?.length ?? 0) > 0 && (

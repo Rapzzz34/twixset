@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
-import { db, actorsTable, dramasTable, dramaActorsTable, videosTable } from "@workspace/db";
+import { db, actorsTable, dramasTable, dramaActorsTable, videosTable, followsTable } from "@workspace/db";
 import { eq, ilike, and, count } from "drizzle-orm";
-import { requireAuth, requireAdmin } from "../middlewares/auth";
+import { requireAuth, requireAdmin, optionalAuth } from "../middlewares/auth";
 import {
   ListActorsQueryParams,
   CreateActorBody,
@@ -49,11 +49,14 @@ router.get("/actors", async (req, res): Promise<void> => {
     const [{ vc }] = await db.select({ vc: count() }).from(videosTable).where(
       and(eq(videosTable.actorId, actor.id), eq(videosTable.status, "published"))
     );
+    const [{ fc }] = await db.select({ fc: count() }).from(followsTable).where(eq(followsTable.actorId, actor.id));
     return {
       id: actor.id,
       name: actor.name,
       photoUrl: actor.photoUrl ?? null,
+      type: actor.type,
       videoCount: Number(vc),
+      followerCount: Number(fc),
       createdAt: actor.createdAt.toISOString(),
     };
   }));
@@ -68,10 +71,10 @@ router.post("/actors", requireAuth, requireAdmin, async (req, res): Promise<void
     return;
   }
   const [actor] = await db.insert(actorsTable).values(parsed.data).returning();
-  res.status(201).json({ ...actor, photoUrl: actor.photoUrl ?? null, videoCount: 0, createdAt: actor.createdAt.toISOString() });
+  res.status(201).json({ ...actor, photoUrl: actor.photoUrl ?? null, videoCount: 0, followerCount: 0, createdAt: actor.createdAt.toISOString() });
 });
 
-router.get("/actors/:id", async (req, res): Promise<void> => {
+router.get("/actors/:id", optionalAuth, async (req, res): Promise<void> => {
   const params = GetActorParams.safeParse({ id: Number(req.params.id) });
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -95,6 +98,16 @@ router.get("/actors/:id", async (req, res): Promise<void> => {
     and(eq(videosTable.actorId, id), eq(videosTable.status, "published"))
   ).orderBy(videosTable.createdAt);
 
+  const [{ followerCount }] = await db.select({ followerCount: count() }).from(followsTable).where(eq(followsTable.actorId, id));
+
+  let isFollowed = false;
+  if (req.user) {
+    const [existing] = await db.select().from(followsTable).where(
+      and(eq(followsTable.userId, req.user.id), eq(followsTable.actorId, id))
+    );
+    isFollowed = !!existing;
+  }
+
   const dramas = dramaRows.map((r) => ({
     ...r.drama,
     posterUrl: r.drama.posterUrl ?? null,
@@ -111,6 +124,8 @@ router.get("/actors/:id", async (req, res): Promise<void> => {
     dramas,
     videos: videos.map(formatVideo),
     videoCount: videos.length,
+    followerCount: Number(followerCount),
+    isFollowed,
     createdAt: actor.createdAt.toISOString(),
   });
 });
@@ -131,7 +146,7 @@ router.patch("/actors/:id", requireAuth, requireAdmin, async (req, res): Promise
     res.status(404).json({ error: "Actor not found" });
     return;
   }
-  res.json({ ...actor, photoUrl: actor.photoUrl ?? null, videoCount: null, createdAt: actor.createdAt.toISOString() });
+  res.json({ ...actor, photoUrl: actor.photoUrl ?? null, videoCount: null, followerCount: null, createdAt: actor.createdAt.toISOString() });
 });
 
 router.delete("/actors/:id", requireAuth, requireAdmin, async (req, res): Promise<void> => {

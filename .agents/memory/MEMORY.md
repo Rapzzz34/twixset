@@ -4,3 +4,4 @@
 - [GCS storage excluded](gcs-storage-excluded.md) — @google-cloud/storage is externalized in esbuild but not installed; storage.ts route is excluded from the router.
 - [Admin seed on startup](admin-seed.md) — index.ts seeds an admin user (username: owner, pw: twixtor2024) on first boot if none exists; DB tables must exist first (run db push).
 - [DB push before first boot](db-push-required.md) — must run pnpm --filter @workspace/db run push before first API start; tables don't auto-create.
+- [setupApi must be called in main.tsx](setup-api-call.md) — setAuthTokenGetter is never active until setupApi() runs; mutations silently 401 without it. Call it before createRoot.

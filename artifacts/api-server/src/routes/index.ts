@@ -14,6 +14,7 @@ import homeRouter from "./home";
 import adminRouter from "./admin";
 import adsRouter from "./ads";
 import settingsRouter from "./settings";
+import followsRouter from "./follows";
 
 const router: IRouter = Router();
 
@@ -32,5 +33,6 @@ router.use(homeRouter);
 router.use(adminRouter);
 router.use(adsRouter);
 router.use(settingsRouter);
+router.use(followsRouter);
 
 export default router;

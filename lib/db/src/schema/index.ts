@@ -12,3 +12,4 @@ export * from "./access_codes";
 export * from "./ratings";
 export * from "./ads";
 export * from "./site_settings";
+export * from "./follows";
